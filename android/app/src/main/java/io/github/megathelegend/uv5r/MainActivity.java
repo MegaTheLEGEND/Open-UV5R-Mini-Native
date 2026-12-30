@@ -258,8 +258,19 @@ public class MainActivity extends Activity implements Bridge.Host {
         if (code == FILE) prompts.fileChosen(result == RESULT_OK && data != null ? data.getData() : null);
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        Updater.shown(true);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        Updater.resume(this);
+    }
+
     @Override protected void onStop() {
         super.onStop();
+        Updater.shown(false);
         if (session != null) session.setActive(true);   // the page goes on reading the radio while another app is in front
     }
 
