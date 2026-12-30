@@ -1,10 +1,11 @@
 'use strict';
 // A newer app from this repository's releases: fetched in the background, installed when the person says so (or at Quit).
-// The Windows portable .exe cannot replace itself and is left alone.
+// The Windows portable .exe cannot replace itself and is left alone, and so is macOS, which only lets an app signed
+// with a paid Apple certificate replace itself.
 const { app, dialog } = require('electron');
 
 function start(beforeRestart) {
-  if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) return null;
+  if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE || process.platform === 'darwin') return null;
   const { autoUpdater } = require('electron-updater');
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;

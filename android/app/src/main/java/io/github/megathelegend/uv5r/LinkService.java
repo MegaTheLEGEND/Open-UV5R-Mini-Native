@@ -48,9 +48,12 @@ public class LinkService extends Service {
                 PendingIntent.FLAG_IMMUTABLE);
         PendingIntent quit = PendingIntent.getService(this, 1, new Intent(this, LinkService.class).setAction(QUIT),
                 PendingIntent.FLAG_IMMUTABLE);
+        // the name picked in the list of radios (Bridge keeps it)
+        String name = getSharedPreferences("radio", Context.MODE_PRIVATE).getString("name", null);
+        if (name == null || name.equals("(no name)")) name = "the radio";
         Notification n = new Notification.Builder(this, "link")
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("Connected to the radio")
+                .setContentTitle("Connected to " + name)
                 .setContentIntent(open)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "Quit", quit).build())

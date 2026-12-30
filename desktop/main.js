@@ -121,6 +121,7 @@ function makeTray(dir, checkNow) {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', show);
+  app.on('activate', show);        // macOS: the icon in the Dock
   app.on('before-quit', () => { quitting = true; });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(async () => {

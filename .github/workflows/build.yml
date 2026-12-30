@@ -68,6 +68,8 @@ jobs:
             flag: --win
           - os: ubuntu-latest
             flag: --linux
+          - os: macos-latest
+            flag: --mac
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -92,6 +94,7 @@ jobs:
             desktop/dist/*.exe
             desktop/dist/*.AppImage
             desktop/dist/*.deb
+            desktop/dist/*.dmg
             desktop/dist/*.blockmap
             desktop/dist/latest*.yml
           retention-days: 1

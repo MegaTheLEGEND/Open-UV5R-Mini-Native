@@ -1,7 +1,7 @@
 # Open UV-5R Mini, native apps
 
-The web interface of [Open UV-5R Mini](https://github.com/MegaTheLEGEND/Open-UV5R-Mini) as an app for Windows, Linux
-and Android. It works offline and keeps the radio's Bluetooth link while you use other apps.
+The web interface of [Open UV-5R Mini](https://github.com/MegaTheLEGEND/Open-UV5R-Mini) as an app for Windows, macOS,
+Linux and Android. It works offline and keeps the radio's Bluetooth link while you use other apps.
 
 There is no separate front end here. Each app carries a copy of the published web site, serves it from the device
 itself, and downloads a newer copy when the site changes (used from the next start).
@@ -14,6 +14,7 @@ From [Releases](../../releases/latest):
 | --- | --- | --- |
 | Windows | `UV-5R-Mini-Setup-*.exe` | yes |
 | Windows, without installing | `UV-5R-Mini-*-portable.exe` | no (the web pages still do) |
+| macOS | `*-arm64.dmg` (Apple chips) or `*-x64.dmg` (Intel) | no (the web pages still do) |
 | Linux | `*.AppImage` or `*.deb` | yes |
 | Android 8 or newer (64-bit) | `*.apk` | yes, unless the name ends in `-test` |
 
@@ -24,6 +25,8 @@ There is no iPhone app.
 - Closing the window on a computer keeps the app, and the link, running in the tray. Quit from the tray.
 - On Android a notification is shown while connected. Its Quit button closes the app.
 - The USB cable (flashing, programming) works in the Windows and Linux apps, not on Android.
+- The macOS app is not signed by Apple. The first time, open it from System Settings, Privacy & Security, with
+  "Open Anyway". It has not been tried on a Mac.
 - On Linux, Web Bluetooth is an experimental part of the engine.
 - Flashing needs your own stock file, as on the web page.
 
