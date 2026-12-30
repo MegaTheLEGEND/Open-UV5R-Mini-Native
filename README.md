@@ -16,7 +16,7 @@ From [Releases](../../releases/latest):
 | Windows, without installing | `UV-5R-Mini-*-portable.exe` | no (the web pages still do) |
 | macOS | `*-arm64.dmg` (Apple chips) or `*-x64.dmg` (Intel) | no (the web pages still do) |
 | Linux | `*.AppImage` or `*.deb` | yes |
-| Android 8 or newer (64-bit) | `*.apk` | yes, unless the name ends in `-test` |
+| Android 8 or newer (64-bit or 32-bit) | `*.apk` | yes, unless the name ends in `-test` |
 
 There is no iPhone app.
 
