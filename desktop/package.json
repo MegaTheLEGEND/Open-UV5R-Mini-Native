@@ -1,0 +1,69 @@
+{
+  "name": "open-uv5r-mini",
+  "productName": "UV-5R Mini",
+  "version": "0.1.0",
+  "description": "The Open-UV5R-Mini web app, offline, with the radio link held in the background",
+  "homepage": "https://github.com/MegaTheLEGEND/Open-UV5R-Mini",
+  "author": "MegaTheLEGEND",
+  "license": "SEE LICENSE IN ../LICENSE.md",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test ../test/site.test.js",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.megathelegend.uv5r",
+    "productName": "UV-5R Mini",
+    "files": [
+      "main.js",
+      "site.js",
+      "chooser.html",
+      "chooser-preload.js",
+      "updater.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../site",
+        "to": "site"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "icon": "../site/img/app-512.png",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "artifactName": "UV-5R-Mini-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "UV-5R-Mini-${version}-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "HamRadio",
+      "maintainer": "MegaTheLEGEND"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "MegaTheLEGEND",
+      "repo": "Open-UV5R-Mini-Native"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

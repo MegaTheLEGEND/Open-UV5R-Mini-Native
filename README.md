@@ -1,0 +1,49 @@
+# Open UV-5R Mini, native apps
+
+The web interface of [Open UV-5R Mini](https://github.com/MegaTheLEGEND/Open-UV5R-Mini) as an app for Windows, Linux
+and Android. It works offline and keeps the radio's Bluetooth link while you use other apps.
+
+There is no separate front end here. Each app carries a copy of the published web site, serves it from the device
+itself, and downloads a newer copy when the site changes (used from the next start).
+
+## Download
+
+From [Releases](../../releases/latest):
+
+| System | File | Updates itself |
+| --- | --- | --- |
+| Windows | `UV-5R-Mini-Setup-*.exe` | yes |
+| Windows, without installing | `UV-5R-Mini-*-portable.exe` | no (the web pages still do) |
+| Linux | `*.AppImage` or `*.deb` | yes |
+| Android 8 or newer (64-bit) | `*.apk` | yes, unless the name ends in `-test` |
+
+There is no iPhone app.
+
+## What to know
+
+- Closing the window on a computer keeps the app, and the link, running in the tray. Quit from the tray.
+- On Android a notification is shown while connected. Its Quit button closes the app.
+- The USB cable (flashing, programming) works in the Windows and Linux apps, not on Android.
+- On Linux, Web Bluetooth is an experimental part of the engine.
+- Flashing needs your own stock file, as on the web page.
+
+## How releases are made
+
+`.github/workflows/build.yml` runs when this repository changes and every hour. The hourly run makes a release only
+when the web interface has changed. It needs `files.json` on the published site (written by
+`web/tools/mksite.py` in the main repository).
+
+## Build
+
+Node 24. For Android also JDK 21, the Android SDK (platform 36) and Gradle 9.8.
+
+    node fetch-site.mjs                    # the published site into site/
+    cd desktop && npm ci && npm start      # or: npm run dist
+    cd android && gradle assembleDebug     # -Pabi=x86_64 for an emulator
+
+## Licence
+
+[LICENSE.md](LICENSE.md), the same as the main repository. Used unchanged: Electron and electron-updater (MIT),
+GeckoView, Firefox's engine (MPL-2.0). The web site each app carries includes third-party parts with their own
+licences (the compiler, JieLi's libraries, MM9PDY's patch): see
+[THIRD-PARTY.md](https://github.com/MegaTheLEGEND/Open-UV5R-Mini/blob/main/docs/THIRD-PARTY.md).

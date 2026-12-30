@@ -1,0 +1,40 @@
+'use strict';
+// A newer app from this repository's releases: fetched in the background, installed when the person says so (or at Quit).
+// The Windows portable .exe cannot replace itself and is left alone.
+const { app, dialog } = require('electron');
+
+function start(beforeRestart) {
+  if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE) return null;
+  const { autoUpdater } = require('electron-updater');
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  let asked = null, byHand = false;
+  autoUpdater.on('update-downloaded', async info => {
+    if (asked === info.version && !byHand) return;
+    asked = info.version;
+    const r = await dialog.showMessageBox({
+      type: 'info', buttons: ['Restart now', 'Later'], defaultId: 1, cancelId: 1,
+      message: `UV-5R Mini ${info.version} is ready.`,
+      detail: 'Restarting drops the radio link for a moment. "Later" installs it when you quit.',
+    });
+    if (r.response === 0) {
+      beforeRestart();
+      autoUpdater.quitAndInstall();
+    }
+  });
+  autoUpdater.on('update-not-available', () => {
+    if (byHand) dialog.showMessageBox({ message: 'This is the newest version.' });
+    byHand = false;
+  });
+  autoUpdater.on('error', e => {
+    console.log('no app update:', e.message);
+    if (byHand) dialog.showMessageBox({ type: 'warning', message: 'Could not check for an update.', detail: e.message });
+    byHand = false;
+  });
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  check();
+  setInterval(check, 6 * 60 * 60 * 1000);
+  return () => { byHand = true; check(); };
+}
+
+module.exports = { start };

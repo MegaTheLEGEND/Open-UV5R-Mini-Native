@@ -1,0 +1,153 @@
+# Builds the apps and publishes them as a release: when this repository changes, and when the web interface of
+# Open-UV5R-Mini has changed since the last release (looked at every hour).
+name: Build
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.look.outputs.build }}
+      web: ${{ steps.look.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tests
+        run: node --test test/site.test.js
+      # until the site has files.json there is nothing to build from
+      - name: The published site
+        id: site
+        run: |
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' https://megathelegend.github.io/Open-UV5R-Mini/files.json)" = 404 ]; then
+            echo "::warning::the published site has no files.json yet"
+          else
+            node fetch-site.mjs
+            echo "there=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Did the interface change?
+        id: look
+        if: steps.site.outputs.there == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          web=$(node web-hash.mjs)
+          last=$(gh release view --json body -q .body 2>/dev/null | sed -n 's/^web: //p' | tr -d '\r')
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$web" = "$last" ]; then echo "build=no" >> "$GITHUB_OUTPUT"
+          else echo "build=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4      # every app gets the same copy
+        if: steps.look.outputs.build == 'yes'
+        with:
+          name: site
+          path: site
+          include-hidden-files: true
+          retention-days: 1
+
+  desktop:
+    needs: check
+    if: needs.check.outputs.build == 'yes'
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            flag: --win
+          - os: ubuntu-latest
+            flag: --linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm version --no-git-tag-version "0.1.$GITHUB_RUN_NUMBER"
+      - run: npm run dist -- ${{ matrix.flag }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
+          retention-days: 1
+
+  android:
+    needs: check
+    if: needs.check.outputs.build == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.1
+      # Signed with our own key (secrets ANDROID_KEYSTORE, base64, and ANDROID_KEYSTORE_PASSWORD), so that an installed
+      # app can take the next one. Without it: a test build that does not update itself.
+      - name: Build the APK
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p out
+          if [ -n "$KEY" ]; then
+            echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
+            ANDROID_KEYSTORE="$RUNNER_TEMP/key.p12" gradle -p android assembleRelease -PbuildNumber="$GITHUB_RUN_NUMBER"
+            cp android/app/build/outputs/apk/release/*.apk "out/UV-5R-Mini-0.1.$GITHUB_RUN_NUMBER.apk"
+          else
+            gradle -p android assembleDebug -PbuildNumber="$GITHUB_RUN_NUMBER"
+            cp android/app/build/outputs/apk/debug/*.apk "out/UV-5R-Mini-0.1.$GITHUB_RUN_NUMBER-test.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*.apk
+          retention-days: 1
+
+  release:
+    needs: [check, desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '{desktop-*,android}'
+          path: out
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          WEB: ${{ needs.check.outputs.web }}
+        run: |
+          printf 'Built from the web interface of https://github.com/MegaTheLEGEND/Open-UV5R-Mini\n\nweb: %s\n' "$WEB" > notes.md
+          gh release create "v0.1.$GITHUB_RUN_NUMBER" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "0.1.$GITHUB_RUN_NUMBER" --notes-file notes.md --latest

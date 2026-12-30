@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Choose</title>
+<style>
+  :root { color-scheme: light dark; --bg: #eef0ed; --ink: #1b1f1d; --line: #cfd4d1; --over: #dde2df; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #131715; --ink: #e6e6e6; --line: #333; --over: #262c29; } }
+  body { font: 14px system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
+  h1 { font-size: 15px; margin: 12px; }
+  button { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line);
+    background: none; color: inherit; font: inherit; cursor: pointer; }
+  button:hover, button:focus { background: var(--over); }
+  small { display: block; opacity: .6; }
+  p { margin: 12px; opacity: .7; }
+</style>
+<h1 id="title"></h1>
+<div id="list"></div>
+<p id="none">Looking...</p>
+<button id="cancel">Cancel</button>
+<script>
+  const $ = id => document.getElementById(id);
+  chooser.rows((title, rows) => {
+    document.title = $('title').textContent = title;
+    $('none').hidden = rows.length > 0;
+    $('list').replaceChildren(...rows.map(r => {
+      const b = document.createElement('button'), s = document.createElement('small');
+      s.textContent = r.more || '';
+      b.append(r.name || '(no name)', s);
+      b.onclick = () => chooser.pick(r.id);
+      return b;
+    }));
+  });
+  $('cancel').onclick = () => chooser.pick('');
+  addEventListener('keydown', e => { if (e.key === 'Escape') chooser.pick(''); });
+</script>

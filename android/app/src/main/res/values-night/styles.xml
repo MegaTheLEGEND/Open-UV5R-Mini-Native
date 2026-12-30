@@ -1,0 +1,10 @@
+<resources>
+    <color name="edge">#1a1f1d</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/edge</item>
+        <item name="android:statusBarColor">@color/edge</item>
+        <item name="android:navigationBarColor">@color/edge</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#2F81F7</item>
+    </style>
+</resources>

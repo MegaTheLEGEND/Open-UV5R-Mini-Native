@@ -1,0 +1,65 @@
+plugins { id 'com.android.application' }
+
+// One ABI a build keeps the APK small: -Pabi=x86_64 for the emulator.
+def abi = project.findProperty('abi') ?: 'arm64-v8a'
+// Releases are numbered by the build workflow and signed with its key; only those look for a newer app.
+def number = (project.findProperty('buildNumber') ?: '0') as int
+def keystore = System.getenv('ANDROID_KEYSTORE')
+
+// The site (node fetch-site.mjs) as assets, and its icon as the launcher icon. ".gz" assets are unpacked and renamed by
+// the Android build, so they are stored as ".gz.keep" (Site.java).
+def siteAssets = tasks.register('siteAssets', Sync) {
+    from('../../site')
+    rename { it.endsWith('.gz') ? it + '.keep' : it }
+    into(layout.buildDirectory.dir('siteAssets/site'))
+}
+def icons = tasks.register('webIcons', Sync) {
+    from('../../site/img/app-512.png')
+    into(layout.buildDirectory.dir('webIcons/mipmap-xxxhdpi'))
+    rename { 'ic_app.png' }
+}
+
+android {
+    namespace 'io.github.megathelegend.uv5r'
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+    defaultConfig {
+        applicationId 'io.github.megathelegend.uv5r'
+        minSdk 26
+        targetSdk 36
+        versionCode 1 + number
+        versionName "0.1.${number}"
+        buildConfigField 'boolean', 'UPDATES', String.valueOf(keystore != null)
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    if (keystore != null) {
+        signingConfigs {
+            release {
+                storeFile file(keystore)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'uv5r'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+        buildTypes { release { signingConfig signingConfigs.release } }
+    }
+    androidResources {
+        ignoreAssetsPattern = '!.git:!.DS_Store'   // the default drops files and folders starting with "_" or "."
+    }
+    sourceSets {
+        main {
+            res.srcDir layout.buildDirectory.dir('webIcons').get().asFile
+            assets.srcDir layout.buildDirectory.dir('siteAssets').get().asFile
+        }
+    }
+    lint { checkReleaseBuilds false }
+}
+
+tasks.named('preBuild') { dependsOn icons, siteAssets }
+
+dependencies {
+    implementation "org.mozilla.geckoview:geckoview-${abi}:162.0.20261218144139"
+}
