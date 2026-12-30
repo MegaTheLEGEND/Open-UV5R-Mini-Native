@@ -64,6 +64,8 @@
     if (m.event === 'value') {
       const c = values.get(key(m.device, m.service, m.chr));
       if (c) { c.value = fromBase64(m.data); c.dispatchEvent(new Event('characteristicvaluechanged')); }
+    } else if (m.event === 'stoplisten') {               // the notification's button
+      if (heard) document.getElementById('b-listen')?.click();
     } else if (m.event === 'gone') {
       const d = devices.get(m.device);
       if (d && d.gatt.connected) d.gone();
@@ -97,6 +99,16 @@
       },
     },
   });
+
+  // The notification says when the radio is being listened to. The page's Listen button in the top bar reads "Listening"
+  // then (web/remote.js).
+  let heard = false;
+  setInterval(() => {
+    const on = document.getElementById('b-sound')?.textContent === 'Listening';
+    if (on === heard) return;
+    heard = on;
+    call('listening', { on }).catch(() => {});
+  }, 500);
 
   Object.defineProperty(navigator, 'bluetooth', {
     value: {

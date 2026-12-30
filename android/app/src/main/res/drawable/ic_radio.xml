@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the notification's icon: a walkie-talkie. Android uses only its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M7,1h2.4v6h-2.4z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M13.6,4.5h2v2.5h-2z"/>
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M7.5,7h9A1.5,1.5 0,0 1,18 8.5v13A1.5,1.5 0,0 1,16.5 23h-9A1.5,1.5 0,0 1,6 21.5v-13A1.5,1.5 0,0 1,7.5 7z M8,9.5v4h8v-4z M8.5,16v1.3h7V16z M8.5,19v1.3h7V19z"/>
+</vector>

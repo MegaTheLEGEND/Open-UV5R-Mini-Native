@@ -39,12 +39,16 @@ final class Bridge implements WebExtension.MessageDelegate, WebExtension.PortDel
         if (p.sender.url == null || !p.sender.url.startsWith(Site.ORIGIN)) return;
         port = p;
         p.setDelegate(this);
+        LinkService.onStopListening = () -> {
+            try { send(port, new JSONObject().put("event", "stoplisten")); } catch (JSONException ignored) { }
+        };
     }
 
     @Override public void onDisconnect(WebExtension.Port p) {
         if (port != p) return;
         port = null;
         host.keepScreenOn(false);
+        LinkService.listening(false);
     }
 
     @Override public void onPortMessage(Object message, WebExtension.Port p) {
@@ -95,6 +99,10 @@ final class Bridge implements WebExtension.MessageDelegate, WebExtension.PortDel
                 }), () -> fail(p, id, "SecurityError", "Bluetooth was not allowed"));
                 break;
             }
+            case "listening":
+                LinkService.listening(m.getBoolean("on"));
+                reply(p, id, true);
+                break;
             case "awake":
                 host.keepScreenOn(m.getBoolean("on"));
                 reply(p, id, true);

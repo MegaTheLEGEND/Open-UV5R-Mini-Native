@@ -16,9 +16,20 @@ import android.os.Looper;
 /** Keeps the process, and so the link and the page, running while the app is not on the screen. */
 public class LinkService extends Service {
     private static final String QUIT = "quit";
+    private static final String STOP = "stop";
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static Runnable stopping;
     static Runnable onQuit;
+    static Runnable onStopListening;
+    private static boolean listening;
+    private static LinkService running;
+
+    // the page plays the radio's sound, or has stopped: the notification says which
+    static void listening(boolean on) {
+        if (listening == on) return;
+        listening = on;
+        if (running != null) running.show();
+    }
 
     static void start(Context context) {
         if (stopping != null) main.removeCallbacks(stopping);
@@ -42,6 +53,16 @@ public class LinkService extends Service {
             quit();
             return START_NOT_STICKY;
         }
+        if (intent != null && STOP.equals(intent.getAction())) {
+            if (onStopListening != null) onStopListening.run();
+            return START_NOT_STICKY;
+        }
+        running = this;
+        show();
+        return START_NOT_STICKY;
+    }
+
+    private void show() {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("link", "Radio link", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
@@ -51,16 +72,25 @@ public class LinkService extends Service {
         // the name picked in the list of radios (Bridge keeps it)
         String name = getSharedPreferences("radio", Context.MODE_PRIVATE).getString("name", null);
         if (name == null || name.equals("(no name)")) name = "the radio";
-        Notification n = new Notification.Builder(this, "link")
-                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("Connected to " + name)
+        Notification.Builder b = new Notification.Builder(this, "link")
+                .setSmallIcon(R.drawable.ic_radio)
+                .setContentTitle((listening ? "Streaming from " : "Connected to ") + name)
                 .setContentIntent(open)
                 .setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, "Quit", quit).build())
-                .build();
+                .addAction(new Notification.Action.Builder(null, "Quit", quit).build());
+        if (listening) {
+            PendingIntent stop = PendingIntent.getService(this, 2, new Intent(this, LinkService.class).setAction(STOP),
+                    PendingIntent.FLAG_IMMUTABLE);
+            b.addAction(new Notification.Action.Builder(null, "Stop listening", stop).build());
+        }
+        Notification n = b.build();
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
         else startForeground(1, n);
-        return START_NOT_STICKY;
+    }
+
+    @Override public void onDestroy() {
+        running = null;
+        super.onDestroy();
     }
 
     private void quit() {
