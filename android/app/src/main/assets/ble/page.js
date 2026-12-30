@@ -76,6 +76,28 @@
     }
   });
 
+  // The engine takes a screen wake lock and does nothing with it here: the app keeps the screen on instead. The pages
+  // ask for one during every transfer to the radio (lib/awake.js).
+  const locks = new Set();
+  const tell = () => call('awake', { on: locks.size > 0 }).catch(() => {});
+  Object.defineProperty(navigator, 'wakeLock', {
+    value: {
+      async request() {
+        const lock = new EventTarget();
+        lock.released = false;
+        lock.release = async () => {
+          if (!locks.delete(lock)) return;
+          lock.released = true;
+          tell();
+          lock.dispatchEvent(new Event('release'));
+        };
+        locks.add(lock);
+        tell();
+        return lock;
+      },
+    },
+  });
+
   Object.defineProperty(navigator, 'bluetooth', {
     value: {
       getAvailability: async () => true,

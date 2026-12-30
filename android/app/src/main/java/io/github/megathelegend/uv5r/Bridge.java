@@ -17,6 +17,7 @@ import java.util.List;
 final class Bridge implements WebExtension.MessageDelegate, WebExtension.PortDelegate, Ble.Listener {
     interface Host {
         Activity activity();
+        void keepScreenOn(boolean on);
         /** Runs then when the Bluetooth permissions are there, refused when not. */
         void withBluetooth(Runnable then, Runnable refused);
     }
@@ -41,7 +42,9 @@ final class Bridge implements WebExtension.MessageDelegate, WebExtension.PortDel
     }
 
     @Override public void onDisconnect(WebExtension.Port p) {
-        if (port == p) port = null;
+        if (port != p) return;
+        port = null;
+        host.keepScreenOn(false);
     }
 
     @Override public void onPortMessage(Object message, WebExtension.Port p) {
@@ -92,6 +95,10 @@ final class Bridge implements WebExtension.MessageDelegate, WebExtension.PortDel
                 }), () -> fail(p, id, "SecurityError", "Bluetooth was not allowed"));
                 break;
             }
+            case "awake":
+                host.keepScreenOn(m.getBoolean("on"));
+                reply(p, id, true);
+                break;
             case "disconnect":
                 ble.disconnect();
                 LinkService.stopSoon(host.activity());
