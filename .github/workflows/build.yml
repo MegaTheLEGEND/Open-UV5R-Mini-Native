@@ -1,5 +1,6 @@
-# Builds the apps and publishes them as a release: when this repository changes, and when the web interface of
-# Open-UV5R-Mini has changed since the last release (looked at every hour).
+# Builds the apps and publishes them as a release: when started by hand (Actions, Build, Run workflow), and by itself
+# when Open-UV5R-Mini has a new firmware release (looked at every hour). A push here only runs the tests. Web changes
+# make no release: the apps fetch new pages by themselves.
 name: Build
 
 on:
@@ -21,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.look.outputs.build }}
-      web: ${{ steps.look.outputs.web }}
+      firmware: ${{ steps.look.outputs.firmware }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,27 +30,19 @@ jobs:
           node-version: 24
       - name: Tests
         run: node --test test/site.test.js
-      # until the site has files.json there is nothing to build from
-      - name: The published site
-        id: site
-        run: |
-          if [ "$(curl -s -o /dev/null -w '%{http_code}' https://megathelegend.github.io/Open-UV5R-Mini/files.json)" = 404 ]; then
-            echo "::warning::the published site has no files.json yet"
-          else
-            node fetch-site.mjs
-            echo "there=yes" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Did the interface change?
+      - name: Is there something to release?
         id: look
-        if: steps.site.outputs.there == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          web=$(node web-hash.mjs)
-          last=$(gh release view --json body -q .body 2>/dev/null | sed -n 's/^web: //p' | tr -d '\r')
-          echo "web=$web" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$web" = "$last" ]; then echo "build=no" >> "$GITHUB_OUTPUT"
-          else echo "build=yes" >> "$GITHUB_OUTPUT"; fi
+          firmware=$(gh release view -R MegaTheLEGEND/Open-UV5R-Mini --json tagName -q .tagName)
+          last=$(gh release view -R "$GITHUB_REPOSITORY" --json body -q .body 2>/dev/null | sed -n 's/^firmware: //p' | tr -d '\r')
+          echo "firmware=$firmware" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || { [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$firmware" != "$last" ]; }
+          then echo "build=yes" >> "$GITHUB_OUTPUT"; else echo "build=no" >> "$GITHUB_OUTPUT"; fi
+      - name: The published site
+        if: steps.look.outputs.build == 'yes'
+        run: node fetch-site.mjs
       - uses: actions/upload-artifact@v4      # every app gets the same copy
         if: steps.look.outputs.build == 'yes'
         with:
@@ -149,8 +142,8 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-          WEB: ${{ needs.check.outputs.web }}
+          FIRMWARE: ${{ needs.check.outputs.firmware }}
         run: |
-          printf 'Built from the web interface of https://github.com/MegaTheLEGEND/Open-UV5R-Mini\n\nweb: %s\n' "$WEB" > notes.md
+          printf 'Built from the web interface of https://github.com/MegaTheLEGEND/Open-UV5R-Mini\n\nfirmware: %s\n' "$FIRMWARE" > notes.md
           gh release create "v0.1.$GITHUB_RUN_NUMBER" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "0.1.$GITHUB_RUN_NUMBER" --notes-file notes.md --latest

@@ -32,9 +32,13 @@ There is no iPhone app.
 
 ## How releases are made
 
-`.github/workflows/build.yml` runs when this repository changes and every hour. The hourly run makes a release only
-when the web interface has changed. It needs `files.json` on the published site (written by
-`web/tools/mksite.py` in the main repository).
+A release is made:
+
+- by hand: Actions, Build, Run workflow (or `gh workflow run Build`);
+- by itself, within an hour or so of a new firmware release in the main repository.
+
+A push here only runs the tests, and changes to the web pages make no release: installed apps fetch new pages by
+themselves. A new download carries the pages as they were when it was built, until its first sync.
 
 ## Build
 
