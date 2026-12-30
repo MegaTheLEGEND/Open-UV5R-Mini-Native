@@ -57,8 +57,8 @@ server and site updates as the other apps. It needs a Mac with Xcode 16 or newer
 2. Put your team (and, if you like, your own bundle ID) in `ios/Local.xcconfig`, see `ios/Signing.xcconfig`.
 3. Open `ios/UV5RMini.xcodeproj`, choose your iPhone and press Run.
 
-Bluetooth only: iOS has no Web Serial, so nothing that needs the cable works. Listening with the screen locked is not
-guaranteed. It is not part of the release workflow.
+Bluetooth only: iOS has no Web Serial, so nothing that needs the cable works. Listening also works with the screen locked.
+It is not part of the release workflow.
 
 ## Licence
 
