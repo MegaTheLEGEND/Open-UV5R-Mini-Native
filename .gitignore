@@ -1,4 +1,6 @@
 site/
+ios/Local.xcconfig
+xcuserdata/
 .fetch-*/
 out/
 desktop/node_modules/
