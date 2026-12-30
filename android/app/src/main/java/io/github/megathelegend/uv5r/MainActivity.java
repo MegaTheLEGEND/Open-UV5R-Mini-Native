@@ -80,6 +80,10 @@ public class MainActivity extends Activity implements Bridge.Host {
             finish();
             return;
         }
+        // from Android 16 an app that aims at it is no longer told through onBackPressed: Back would leave the app
+        if (Build.VERSION.SDK_INT >= 33)
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         open();
         Updater.check(this);
     }
@@ -127,6 +131,13 @@ public class MainActivity extends Activity implements Bridge.Host {
                     return GeckoResult.fromValue(AllowOrDeny.ALLOW);
                 browse(request.uri);
                 return GeckoResult.fromValue(AllowOrDeny.DENY);
+            }
+        });
+        // the page may play what the radio hears without a tap, for "Listen as soon as a radio connects"
+        session.setPermissionDelegate(new GeckoSession.PermissionDelegate() {
+            @Override public GeckoResult<Integer> onContentPermissionRequest(GeckoSession s, ContentPermission ask) {
+                boolean sound = ask.permission == PERMISSION_AUTOPLAY_AUDIBLE || ask.permission == PERMISSION_AUTOPLAY_INAUDIBLE;
+                return GeckoResult.fromValue(sound ? ContentPermission.VALUE_ALLOW : ContentPermission.VALUE_PROMPT);
             }
         });
         session.setContentDelegate(new GeckoSession.ContentDelegate() {
@@ -252,9 +263,13 @@ public class MainActivity extends Activity implements Bridge.Host {
         if (session != null) session.setActive(true);   // the page goes on reading the radio while another app is in front
     }
 
-    // leaving by Back keeps the page, and the link, alive
-    @Override @SuppressWarnings("deprecation") public void onBackPressed() {
-        if (canGoBack) session.goBack(); else moveTaskToBack(true);
+    // Back goes back in the page; at its start it puts the app behind, which keeps the page, and the link, alive
+    private void back() {
+        if (canGoBack && session != null) session.goBack(); else moveTaskToBack(true);
+    }
+
+    @Override @SuppressWarnings("deprecation") public void onBackPressed() {   // Android 12 and older
+        back();
     }
 
     @Override protected void onDestroy() {
