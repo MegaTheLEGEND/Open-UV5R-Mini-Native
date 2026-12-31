@@ -1,0 +1,5 @@
+// Your own team and bundle ID go in ios/Local.xcconfig (not committed):
+//   DEVELOPMENT_TEAM = XXXXXXXXXX
+//   PRODUCT_BUNDLE_IDENTIFIER = com.example.uv5r
+PRODUCT_BUNDLE_IDENTIFIER = io.github.megathelegend.uv5r.ios
+#include? "Local.xcconfig"
