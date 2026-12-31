@@ -27,8 +27,8 @@ final class Chooser {
         BluetoothAdapter adapter = activity.getSystemService(BluetoothManager.class).getAdapter();
         BluetoothLeScanner scanner = adapter == null ? null : adapter.getBluetoothLeScanner();
         if (scanner == null) {
-            new AlertDialog.Builder(activity).setMessage("Turn Bluetooth on, then press Connect again.")
-                    .setPositiveButton("OK", null).show();
+            new AlertDialog.Builder(activity).setMessage(Lang.t("Turn Bluetooth on, then press Connect again."))
+                    .setPositiveButton(Lang.t("OK"), null).show();
             picked.picked(null, null);
             return;
         }
@@ -44,7 +44,7 @@ final class Chooser {
             for (ScanResult r : seen.values()) {
                 if (!all[0] && !offers(r, services)) continue;
                 rows.add(r);
-                list.add(name(r) + "\n" + r.getDevice().getAddress());
+                list.add(("(no name)".equals(name(r)) ? Lang.t("(no name)") : name(r)) + "\n" + r.getDevice().getAddress());
             }
             list.notifyDataSetChanged();
         };
@@ -55,14 +55,14 @@ final class Chooser {
             }
         };
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Looking for radios")
+                .setTitle(Lang.t("Looking for radios"))
                 .setAdapter(list, (d, which) -> {
                     answered[0] = true;
                     ScanResult r = rows.get(which);
                     picked.picked(r.getDevice(), name(r));
                 })
-                .setNegativeButton("Cancel", null)
-                .setNeutralButton("Show all", null)
+                .setNegativeButton(Lang.t("Cancel"), null)
+                .setNeutralButton(Lang.t("Show all"), null)
                 .setOnDismissListener(d -> {
                     scanner.stopScan(callback);
                     if (!answered[0]) picked.picked(null, null);

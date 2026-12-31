@@ -3,6 +3,7 @@
 // The Windows portable .exe cannot replace itself and is left alone, and so is macOS, which only lets an app signed
 // with a paid Apple certificate replace itself.
 const { app, dialog } = require('electron');
+const { t } = require('./lang');
 
 function start(beforeRestart) {
   if (!app.isPackaged || process.env.PORTABLE_EXECUTABLE_FILE || process.platform === 'darwin') return null;
@@ -14,9 +15,9 @@ function start(beforeRestart) {
     if (asked === info.version && !byHand) return;
     asked = info.version;
     const r = await dialog.showMessageBox({
-      type: 'info', buttons: ['Restart now', 'Later'], defaultId: 1, cancelId: 1,
-      message: `UV-5R Mini ${info.version} is ready.`,
-      detail: 'Restarting drops the radio link for a moment. "Later" installs it when you quit.',
+      type: 'info', buttons: [t('Restart now'), t('Later')], defaultId: 1, cancelId: 1,
+      message: t('UV-5R Mini {0} is ready.', info.version),
+      detail: t('Restarting drops the radio link for a moment. "Later" installs it when you quit.'),
     });
     if (r.response === 0) {
       beforeRestart();
@@ -24,12 +25,12 @@ function start(beforeRestart) {
     }
   });
   autoUpdater.on('update-not-available', () => {
-    if (byHand) dialog.showMessageBox({ message: 'This is the newest version.' });
+    if (byHand) dialog.showMessageBox({ message: t('This is the newest version.') });
     byHand = false;
   });
   autoUpdater.on('error', e => {
     console.log('no app update:', e.message);
-    if (byHand) dialog.showMessageBox({ type: 'warning', message: 'Could not check for an update.', detail: e.message });
+    if (byHand) dialog.showMessageBox({ type: 'warning', message: t('Could not check for an update.'), detail: e.message });
     byHand = false;
   });
   const check = () => autoUpdater.checkForUpdates().catch(() => {});

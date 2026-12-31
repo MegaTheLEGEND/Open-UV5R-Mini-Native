@@ -54,6 +54,7 @@ public class MainActivity extends Activity implements Bridge.Host {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Lang.load(this);
         FrameLayout root = new FrameLayout(this);
         this.root = root;
         view = new GeckoView(this);
@@ -76,7 +77,7 @@ public class MainActivity extends Activity implements Bridge.Host {
         try {
             Site.start(this);
         } catch (IOException e) {
-            Toast.makeText(this, "Cannot start: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, Lang.t("Cannot start: {0}", e.getMessage()), Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -166,7 +167,7 @@ public class MainActivity extends Activity implements Bridge.Host {
                 .accept(extension -> {
                     opened.getWebExtensionController().setMessageDelegate(extension, bridge, "uv5r");
                     opened.loadUri(START);
-                }, error -> Toast.makeText(this, "Bluetooth bridge failed: " + error, Toast.LENGTH_LONG).show());
+                }, error -> Toast.makeText(this, Lang.t("Bluetooth bridge failed: {0}", error), Toast.LENGTH_LONG).show());
     }
 
     // Android may take the page's process while we are behind; the page then connects again by itself
@@ -180,7 +181,7 @@ public class MainActivity extends Activity implements Bridge.Host {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(uri)));
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Nothing here opens " + uri, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, Lang.t("Nothing here opens {0}", uri), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -198,9 +199,9 @@ public class MainActivity extends Activity implements Bridge.Host {
             try (InputStream in = body; OutputStream out = create(file)) {
                 byte[] buffer = new byte[65536];
                 for (int n; (n = in.read(buffer)) != -1; ) out.write(buffer, 0, n);
-                said = "Saved " + file;
+                said = Lang.t("Saved {0}", file);
             } catch (IOException e) {
-                said = "Not saved: " + e.getMessage();
+                said = Lang.t("Not saved: {0}", e.getMessage());
             }
             String text = said;
             runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());

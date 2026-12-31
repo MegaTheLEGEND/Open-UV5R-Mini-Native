@@ -19,13 +19,16 @@
 <button id="cancel">Cancel</button>
 <script>
   const $ = id => document.getElementById(id);
+  const words = new URLSearchParams(location.search);
+  if (words.get('looking')) $('none').textContent = words.get('looking');
+  if (words.get('cancel')) $('cancel').textContent = words.get('cancel');
   chooser.rows((title, rows) => {
     document.title = $('title').textContent = title;
     $('none').hidden = rows.length > 0;
     $('list').replaceChildren(...rows.map(r => {
       const b = document.createElement('button'), s = document.createElement('small');
       s.textContent = r.more || '';
-      b.append(r.name || '(no name)', s);
+      b.append(r.name || words.get('noname') || '(no name)', s);
       b.onclick = () => chooser.pick(r.id);
       return b;
     }));

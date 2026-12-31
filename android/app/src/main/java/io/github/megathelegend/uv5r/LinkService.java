@@ -62,26 +62,31 @@ public class LinkService extends Service {
         return START_NOT_STICKY;
     }
 
+    static void refresh() {
+        if (running != null) running.show();
+    }
+
     private void show() {
+        Lang.load(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("link", "Radio link", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel("link", Lang.t("Radio link"), NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_IMMUTABLE);
         PendingIntent quit = PendingIntent.getService(this, 1, new Intent(this, LinkService.class).setAction(QUIT),
                 PendingIntent.FLAG_IMMUTABLE);
         // the name picked in the list of radios (Bridge keeps it)
         String name = getSharedPreferences("radio", Context.MODE_PRIVATE).getString("name", null);
-        if (name == null || name.equals("(no name)")) name = "the radio";
+        if (name == null || name.equals("(no name)")) name = Lang.t("the radio");
         Notification.Builder b = new Notification.Builder(this, "link")
                 .setSmallIcon(R.drawable.ic_radio)
-                .setContentTitle((listening ? "Streaming from " : "Connected to ") + name)
+                .setContentTitle(Lang.t(listening ? "Streaming from {0}" : "Connected to {0}", name))
                 .setContentIntent(open)
                 .setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, "Quit", quit).build());
+                .addAction(new Notification.Action.Builder(null, Lang.t("Quit"), quit).build());
         if (listening) {
             PendingIntent stop = PendingIntent.getService(this, 2, new Intent(this, LinkService.class).setAction(STOP),
                     PendingIntent.FLAG_IMMUTABLE);
-            b.addAction(new Notification.Action.Builder(null, "Stop listening", stop).build());
+            b.addAction(new Notification.Action.Builder(null, Lang.t("Stop listening"), stop).build());
         }
         Notification n = b.build();
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);

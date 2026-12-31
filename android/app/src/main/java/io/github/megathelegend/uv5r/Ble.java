@@ -59,7 +59,7 @@ final class Ble {
 
     private Ble(Context context) { this.context = context; }
 
-    private final Runnable timeout = () -> drop("the radio did not answer");
+    private final Runnable timeout = () -> drop(Lang.t("the radio did not answer"));
 
     private void add(Op op, Done done) {
         queue.add(new Job(op, done));

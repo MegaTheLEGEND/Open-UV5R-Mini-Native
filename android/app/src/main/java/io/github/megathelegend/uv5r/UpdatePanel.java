@@ -109,10 +109,10 @@ final class UpdatePanel {
     void progress(long done, long all, Runnable cancel) {
         bar.setVisibility(View.VISIBLE);
         bar.setProgress((int) (done * 1000 / all), true);
-        text.setText(done * 100 / all + " %  of " + (all >> 20) + " MB");
+        text.setText(Lang.t("{0} %  of {1} MB", done * 100 / all, all >> 20));
         box.setKeepScreenOn(true);
         second.setVisibility(View.VISIBLE);
-        second.setText("Cancel");
+        second.setText(Lang.t("Cancel"));
         second.setOnClickListener(v -> cancel.run());
     }
 

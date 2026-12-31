@@ -25,12 +25,17 @@
       "site.js",
       "chooser.html",
       "chooser-preload.js",
-      "updater.js"
+      "updater.js",
+      "lang.js"
     ],
     "extraResources": [
       {
         "from": "../site",
         "to": "site"
+      },
+      {
+        "from": "../lang/strings.json",
+        "to": "strings.json"
       }
     ],
     "directories": {

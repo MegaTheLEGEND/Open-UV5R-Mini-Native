@@ -88,7 +88,7 @@ final class Bridge implements WebExtension.MessageDelegate, WebExtension.PortDel
                     }
                     prefs.edit().putString("address", d.getAddress()).putString("name", name).apply();
                     try { reply(p, id, device(d.getAddress(), name)); } catch (JSONException ignored) { }
-                }), () -> fail(p, id, "SecurityError", "Bluetooth was not allowed"));
+                }), () -> fail(p, id, "SecurityError", Lang.t("Bluetooth was not allowed")));
                 break;
             }
             case "connect": {
@@ -96,9 +96,13 @@ final class Bridge implements WebExtension.MessageDelegate, WebExtension.PortDel
                 host.withBluetooth(() -> ble.connect(address, error -> {
                     if (error == null) LinkService.start(host.activity());
                     answer(p, id, error);
-                }), () -> fail(p, id, "SecurityError", "Bluetooth was not allowed"));
+                }), () -> fail(p, id, "SecurityError", Lang.t("Bluetooth was not allowed")));
                 break;
             }
+            case "lang":
+                Lang.set(host.activity(), m.getString("lang"));
+                LinkService.refresh();
+                break;
             case "listening":
                 LinkService.listening(m.getBoolean("on"));
                 reply(p, id, true);
