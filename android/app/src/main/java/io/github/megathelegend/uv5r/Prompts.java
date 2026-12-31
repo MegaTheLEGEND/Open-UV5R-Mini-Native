@@ -25,7 +25,7 @@ final class Prompts implements GeckoSession.PromptDelegate {
 
     @Override public GeckoResult<PromptResponse> onAlertPrompt(GeckoSession s, AlertPrompt p) {
         GeckoResult<PromptResponse> result = new GeckoResult<>();
-        new AlertDialog.Builder(activity).setMessage(p.message).setPositiveButton("OK", null)
+        new AlertDialog.Builder(activity).setMessage(p.message).setPositiveButton(Lang.t("OK"), null)
                 .setOnDismissListener(d -> result.complete(p.dismiss())).show();
         return result;
     }
@@ -34,8 +34,8 @@ final class Prompts implements GeckoSession.PromptDelegate {
         GeckoResult<PromptResponse> result = new GeckoResult<>();
         boolean[] ok = { false };
         new AlertDialog.Builder(activity).setMessage(p.message)
-                .setPositiveButton("OK", (d, w) -> ok[0] = true)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(Lang.t("OK"), (d, w) -> ok[0] = true)
+                .setNegativeButton(Lang.t("Cancel"), null)
                 .setOnDismissListener(d -> result.complete(p.confirm(
                         ok[0] ? ButtonPrompt.Type.POSITIVE : ButtonPrompt.Type.NEGATIVE)))
                 .show();
@@ -48,8 +48,8 @@ final class Prompts implements GeckoSession.PromptDelegate {
         text.setText(p.defaultValue);
         boolean[] ok = { false };
         new AlertDialog.Builder(activity).setMessage(p.message).setView(text)
-                .setPositiveButton("OK", (d, w) -> ok[0] = true)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(Lang.t("OK"), (d, w) -> ok[0] = true)
+                .setNegativeButton(Lang.t("Cancel"), null)
                 .setOnDismissListener(d -> result.complete(ok[0] ? p.confirm(text.getText().toString()) : p.dismiss()))
                 .show();
         return result;
@@ -75,7 +75,7 @@ final class Prompts implements GeckoSession.PromptDelegate {
             for (int i = 0; i < on.length; i++) on[i] = rows.get(i).selected;
             boolean[] ok = { false };
             dialog.setMultiChoiceItems(items, on, (d, i, checked) -> on[i] = checked)
-                    .setPositiveButton("OK", (d, w) -> ok[0] = true)
+                    .setPositiveButton(Lang.t("OK"), (d, w) -> ok[0] = true)
                     .setOnDismissListener(d -> {
                         List<String> ids = new ArrayList<>();
                         for (int i = 0; i < on.length; i++) if (on[i]) ids.add(rows.get(i).id);

@@ -124,24 +124,24 @@ public final class Updater extends BroadcastReceiver {
         Context app = activity.getApplicationContext();
         clean(app, file(app));
         if (file(app).length() == size)
-            panel.show("Version " + version + " is downloaded", "Installing closes the app and the radio link.",
-                    "Install", () -> install(app), "Later");
+            panel.show(Lang.t("Version {0} is downloaded", version), Lang.t("Installing closes the app and the radio link."),
+                    Lang.t("Install"), () -> install(app), Lang.t("Later"));
         else
-            panel.show("Version " + version + " is ready", (size >> 20) + " MB. Installing closes the app and the radio link.",
-                    file(app).length() > 0 ? "Resume" : "Update", () -> download(app), "Later");
+            panel.show(Lang.t("Version {0} is ready", version), Lang.t("{0} MB. Installing closes the app and the radio link.", size >> 20),
+                    file(app).length() > 0 ? Lang.t("Resume") : Lang.t("Update"), () -> download(app), Lang.t("Later"));
     }
 
     // the APK is some hundreds of MB: how far it is stays on the screen, and the screen stays on
     private static void download(Context app) {
         stopped = false;
-        panel.show("Downloading version " + version, "Starting...", null, null, null);
+        panel.show(Lang.t("Downloading version {0}", version), Lang.t("Starting..."), null, null, null);
         panel.progress(file(app).length(), size, () -> stopped = true);
         new Thread(() -> {
             String wrong = fetch(app);
             UI.post(() -> {
                 if (wrong == null) install(app);
-                else panel.show(stopped ? "Download stopped" : "Download failed",
-                        stopped ? "What came so far is kept." : wrong, "Resume", () -> download(app), "Close");
+                else panel.show(stopped ? Lang.t("Download stopped") : Lang.t("Download failed"),
+                        stopped ? Lang.t("What came so far is kept.") : wrong, Lang.t("Resume"), () -> download(app), Lang.t("Close"));
             });
         }).start();
     }
@@ -157,7 +157,7 @@ public final class Updater extends BroadcastReceiver {
                 c.setReadTimeout(60000);
                 if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
                 int code = c.getResponseCode();
-                if (code != 200 && code != 206) return "The server said " + code;
+                if (code != 200 && code != 206) return Lang.t("The server said {0}", code);
                 if (code == 200) have = 0;
                 try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(to, have > 0)) {
                     byte[] buffer = new byte[65536];
@@ -174,7 +174,7 @@ public final class Updater extends BroadcastReceiver {
                     }
                 }
             }
-            return to.length() == size ? null : "The download broke off.";
+            return to.length() == size ? null : Lang.t("The download broke off.");
         } catch (IOException e) {
             Log.w("uv5r", "update", e);
             return e.getMessage();
@@ -182,7 +182,7 @@ public final class Updater extends BroadcastReceiver {
     }
 
     private static void install(Context app) {
-        panel.show("Installing version " + version, "The app closes when it is done. Android may ask you first.", "Install", () -> install(app), "Later");
+        panel.show(Lang.t("Installing version {0}", version), Lang.t("The app closes when it is done. Android may ask you first."), Lang.t("Install"), () -> install(app), Lang.t("Later"));
         new Thread(() -> {
             PackageInstaller installer = app.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -206,13 +206,14 @@ public final class Updater extends BroadcastReceiver {
                 }
             } catch (IOException | SecurityException e) {
                 Log.w("uv5r", "update", e);
-                UI.post(() -> panel.show("Not installed", e.getMessage(), "Install", () -> install(app), "Later"));
+                UI.post(() -> panel.show(Lang.t("Not installed"), e.getMessage(), Lang.t("Install"), () -> install(app), Lang.t("Later")));
             }
         }).start();
     }
 
     /** The installer's answer: it wants the person to confirm, or it failed. */
     @Override @SuppressWarnings("deprecation") public void onReceive(Context context, Intent intent) {
+        Lang.load(context);
         int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
@@ -221,14 +222,14 @@ public final class Updater extends BroadcastReceiver {
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } else {
                 waiting = confirm;
-                Toast.makeText(context, "Open UV-5R Mini to finish the update", Toast.LENGTH_LONG).show();
+                Toast.makeText(context, Lang.t("Open UV-5R Mini to finish the update"), Toast.LENGTH_LONG).show();
             }
         } else if (status != PackageInstaller.STATUS_SUCCESS && panel != null
                 && intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, session) == session) {   // not one we dropped
             Context app = context.getApplicationContext();
-            String why = status == PackageInstaller.STATUS_FAILURE_ABORTED ? "The download is kept."
+            String why = status == PackageInstaller.STATUS_FAILURE_ABORTED ? Lang.t("The download is kept.")
                     : intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            panel.show("Not installed", why, "Install", () -> install(app), "Later");
+            panel.show(Lang.t("Not installed"), why, Lang.t("Install"), () -> install(app), Lang.t("Later"));
         }
     }
 }

@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const site = require('./site');
 const updater = require('./updater');
+const lang = require('./lang');
+const { t } = lang;
 
 const SITE = 'https://megathelegend.github.io/Open-UV5R-Mini/';
 const PORT = 47825;            // always the same: the page's settings belong to the address
@@ -51,7 +53,8 @@ function choose(title, rows, done) {
     pick = null;
     if (p) { cancelled = Date.now(); p.done(''); }
   });
-  box.loadFile(path.join(__dirname, 'chooser.html'));
+  box.loadFile(path.join(__dirname, 'chooser.html'),
+    { query: { looking: t('Looking...'), cancel: t('Cancel'), noname: t('(no name)') } });
 }
 
 ipcMain.on('picked', (e, id) => {
@@ -71,7 +74,7 @@ function allowOurPage() {
   ses.setBluetoothPairingHandler((details, done) => done({ confirmed: true }));
   ses.on('select-serial-port', (e, ports, wc, done) => {
     e.preventDefault();
-    choose('Choose the cable', ports.map(p => ({ id: p.portId, name: p.displayName || p.portName, more: p.portName })), done);
+    choose(t('Choose the cable'), ports.map(p => ({ id: p.portId, name: p.displayName || p.portName, more: p.portName })), done);
   });
 }
 
@@ -83,7 +86,7 @@ function open() {
   const wc = win.webContents;
   wc.on('select-bluetooth-device', (e, devices, done) => {
     e.preventDefault();
-    choose('Looking for radios', devices.map(d => ({ id: d.deviceId, name: d.deviceName || '(no name)', more: d.deviceId })), done);
+    choose(t('Looking for radios'), devices.map(d => ({ id: d.deviceId, name: d.deviceName || t('(no name)'), more: d.deviceId })), done);
   });
   const outside = url => { if (/^https:/.test(url)) shell.openExternal(url); };
   wc.setWindowOpenHandler(({ url }) => {
@@ -99,7 +102,21 @@ function open() {
     e.preventDefault();          // the radio stays connected; Quit is in the tray
     win.hide();
   });
+  // the page's language, for the menu and the dialogs; a page without languages leaves the computer's
+  wc.on('did-finish-load', () => wc.executeJavaScript("document.querySelector('.lang-pick') && document.documentElement.lang")
+    .then(code => { if (code) { lang.set(code); fillTray(); } }).catch(() => {}));
   win.loadURL(START);
+}
+
+let trayCheck = null;
+
+function fillTray() {
+  if (!tray) return;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: t('Open'), click: show },
+    ...(trayCheck ? [{ label: t('Check for updates'), click: trayCheck }] : []),
+    { label: t('Quit'), click: () => app.quit() },
+  ]));
 }
 
 function makeTray(dir, checkNow) {
@@ -107,11 +124,8 @@ function makeTray(dir, checkNow) {
     const icon = nativeImage.createFromPath(path.join(dir, 'img', 'app-192.png')).resize({ width: 22, height: 22 });
     tray = new Tray(icon);
     tray.setToolTip('UV-5R Mini');
-    tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Open', click: show },
-      ...(checkNow ? [{ label: 'Check for updates', click: checkNow }] : []),
-      { label: 'Quit', click: () => app.quit() },
-    ]));
+    trayCheck = checkNow;
+    fillTray();
     tray.on('click', show);
   } catch (e) {
     console.error('no tray:', e.message);   // then closing the window quits
@@ -125,13 +139,14 @@ else {
   app.on('before-quit', () => { quitting = true; });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(async () => {
+    lang.load(app);
     const data = path.join(app.getPath('userData'), 'web');
     fs.mkdirSync(data, { recursive: true });
     const dir = site.newest(bundled, data);
     try {
       await site.serve(dir, PORT);
     } catch (e) {
-      require('electron').dialog.showErrorBox('UV-5R Mini', `Cannot start: ${e.message}`);
+      require('electron').dialog.showErrorBox('UV-5R Mini', t('Cannot start: {0}', e.message));
       return app.quit();
     }
     allowOurPage();

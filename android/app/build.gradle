@@ -56,6 +56,7 @@ android {
         main {
             res.srcDir layout.buildDirectory.dir('webIcons').get().asFile
             assets.srcDir layout.buildDirectory.dir('siteAssets').get().asFile
+            assets.srcDir '../../lang'     // strings.json (Lang.java)
         }
     }
     lint { checkReleaseBuilds false }
