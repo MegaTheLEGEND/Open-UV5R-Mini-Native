@@ -177,7 +177,7 @@ public class MainActivity extends Activity implements Bridge.Host {
 
             @Override public void onMediaPermissionRequest(GeckoSession s, String uri, MediaSource[] video,
                     MediaSource[] audio, MediaCallback callback) {
-                if (video == null && audio != null && audio.length > 0 && uri != null && Site.ORIGIN.startsWith(uri.replaceAll("/?$", "/")))
+                if (video == null && audio != null && audio.length > 0 && uri != null && uri.startsWith(Site.ORIGIN))
                     callback.grant((MediaSource) null, audio[0]);
                 else callback.reject();
             }
