@@ -4,12 +4,20 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.OpenableColumns;
+import android.util.Log;
 import android.widget.EditText;
 
 import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.GeckoSession;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -109,8 +117,43 @@ final class Prompts implements GeckoSession.PromptDelegate {
 
     void fileChosen(Uri uri) {
         if (file == null) return;
-        fileResult.complete(uri == null ? file.dismiss() : file.confirm(activity, uri));
+        FilePrompt prompt = file;
+        GeckoResult<PromptResponse> result = fileResult;
         file = null;
         fileResult = null;
+        if (uri == null) {
+            result.complete(prompt.dismiss());
+            return;
+        }
+        // GeckoView gives the page nothing for most content: addresses (it wants a path it can open), so the page
+        // gets a copy of its own. Copying may be slow (a cloud drive), so not on the screen's thread.
+        new Thread(() -> {
+            File copy = copyOf(uri);
+            activity.runOnUiThread(() -> result.complete(
+                    copy == null ? prompt.dismiss() : prompt.confirm(activity, Uri.fromFile(copy))));
+        }).start();
+    }
+
+    /** The chosen file, in the app's cache under its own name; null when it cannot be read. One is kept at a time. */
+    private File copyOf(Uri uri) {
+        File folder = new File(activity.getCacheDir(), "picked");
+        File[] old = folder.listFiles();
+        if (old != null) for (File f : old) f.delete();
+        folder.mkdirs();
+        String name = null;
+        try (Cursor c = activity.getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst()) name = c.getString(0);
+        } catch (RuntimeException ignored) { }
+        if (name == null) name = "file";
+        File to = new File(folder, new File(name).getName());
+        try (InputStream in = activity.getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(to)) {
+            if (in == null) return null;
+            byte[] buffer = new byte[65536];
+            for (int n; (n = in.read(buffer)) != -1; ) out.write(buffer, 0, n);
+            return to;
+        } catch (IOException | SecurityException e) {
+            Log.w("uv5r", "chosen file", e);
+            return null;
+        }
     }
 }
