@@ -21,6 +21,8 @@ import android.widget.Toast;
 
 import org.mozilla.geckoview.AllowOrDeny;
 import org.mozilla.geckoview.GeckoResult;
+import org.mozilla.geckoview.GeckoRuntimeSettings;
+import android.util.Log;
 import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
@@ -52,6 +54,20 @@ public class MainActivity extends Activity implements Bridge.Host {
     private boolean canGoBack;
     private final List<Runnable[]> waiting = new ArrayList<>();
 
+    // "Listen as soon as a radio connects" has no tap before it, and Gecko keeps a page's sound (Web Audio) muted until
+    // one. The permission below covers only audio and video tags, so the engine is told itself.
+    private GeckoRuntime createRuntime() {
+        GeckoRuntimeSettings.Builder settings = new GeckoRuntimeSettings.Builder();
+        File config = new File(getFilesDir(), "gecko.yaml");
+        try (OutputStream out = new FileOutputStream(config)) {
+            out.write("prefs:\n  media.autoplay.default: 0\n  media.autoplay.block-webaudio: false\n".getBytes("UTF-8"));
+            settings.configFilePath(config.getPath());
+        } catch (IOException e) {
+            Log.w("uv5r", "no engine settings", e);
+        }
+        return GeckoRuntime.create(getApplicationContext(), settings.build());
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         Lang.load(this);
@@ -70,7 +86,7 @@ public class MainActivity extends Activity implements Bridge.Host {
         setContentView(root);
         colorEdges();
 
-        if (runtime == null) runtime = GeckoRuntime.create(getApplicationContext());
+        if (runtime == null) runtime = createRuntime();
         bridge = new Bridge(this);
         prompts = new Prompts(this);
         LinkService.onQuit = this::finishAndRemoveTask;
