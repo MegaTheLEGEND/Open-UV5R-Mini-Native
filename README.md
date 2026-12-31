@@ -1,7 +1,7 @@
 # Open UV-5R Mini, native apps
 
 The web interface of [Open UV-5R Mini](https://github.com/MegaTheLEGEND/Open-UV5R-Mini) as an app for Windows, macOS,
-Linux, Android and iPhone (build it yourself with Xcode). It works offline and keeps the radio's Bluetooth link while you use other apps.
+Linux, Android and iPhone. It works offline and keeps the radio's Bluetooth link while you use other apps.
 
 There is no separate front end here. Each app carries a copy of the published web site, serves it from the device
 itself, and downloads a newer copy when the site changes (used from the next start).
@@ -18,7 +18,7 @@ From [Releases](../../releases/latest):
 | Linux | `*.AppImage` or `*.deb` | yes |
 | Android 8 or newer (64-bit or 32-bit) | `*.apk` | yes, unless the name ends in `-test` |
 
-There is no iPhone download yet; see [iPhone](#iphone) to build it yourself.
+For iPhone there is `*-unsigned.ipa`; see [iPhone](#iphone).
 
 ## What to know
 
@@ -50,6 +50,12 @@ Node 24. For Android also JDK 21, the Android SDK (platform 36) and Gradle 9.8.
 
 ## iPhone
 
+The release has an unsigned IPA. iOS will not install it as it is: a tool such as Sideloadly or AltStore signs it with
+your own Apple ID and installs it. With a free Apple ID it stops opening after 7 days until it is signed again. The
+pages in the app update themselves; a new version of the app is installed the same way.
+
+To build it yourself:
+
 `ios/` is a Swift app: WKWebView, a CoreBluetooth bridge for the page's Web Bluetooth calls, and the same local
 server and site updates as the other apps. It needs a Mac with Xcode 16 or newer and an iPhone with iOS 16 or newer.
 
@@ -58,7 +64,7 @@ server and site updates as the other apps. It needs a Mac with Xcode 16 or newer
 3. Open `ios/UV5RMini.xcodeproj`, choose your iPhone and press Run.
 
 Bluetooth only: iOS has no Web Serial, so nothing that needs the cable works. Listening also works with the screen locked.
-It is not part of the release workflow.
+The release workflow builds the IPA without signing it.
 
 ## Licence
 

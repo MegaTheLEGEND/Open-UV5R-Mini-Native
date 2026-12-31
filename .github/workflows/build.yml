@@ -6,6 +6,8 @@ name: Build
 on:
   push:
     branches: [main]
+  pull_request:
+    paths: ['ios/**', '.github/workflows/build.yml']
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
@@ -14,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build
+  group: build-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
   cancel-in-progress: false
 
 jobs:
@@ -131,13 +133,50 @@ jobs:
           path: out/*.apk
           retention-days: 1
 
+  # Unsigned: each person signs it with their own Apple ID when they install it (Sideloadly, AltStore). Also built on
+  # a pull request that touches it, which publishes nothing. A failure here does not hold back the other apps.
+  ios:
+    needs: check
+    if: needs.check.outputs.build == 'yes' || github.event_name == 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.check.outputs.build == 'yes'
+        with:
+          name: site
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The published site
+        if: needs.check.outputs.build != 'yes'
+        run: node fetch-site.mjs
+      - name: Build the IPA
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/UV5RMini.xcodeproj -target UV5RMini -configuration Release -sdk iphoneos \
+            SYMROOT="$RUNNER_TEMP/ios" CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="0.1.$GITHUB_RUN_NUMBER" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+          mkdir -p out Payload
+          cp -R "$RUNNER_TEMP"/ios/Release-iphoneos/*.app Payload/
+          test -f Payload/*.app/site/files.json
+          zip -qry "out/UV-5R-Mini-0.1.$GITHUB_RUN_NUMBER-unsigned.ipa" Payload
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: out/*.ipa
+          retention-days: 1
+
   release:
-    needs: [check, desktop, android]
+    needs: [check, desktop, android, ios]
+    if: ${{ !cancelled() && needs.check.outputs.build == 'yes' && needs.desktop.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: '{desktop-*,android}'
+          pattern: '{desktop-*,android,ios}'
           path: out
           merge-multiple: true
       - env:
