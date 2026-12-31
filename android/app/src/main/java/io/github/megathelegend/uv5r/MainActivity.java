@@ -43,6 +43,8 @@ public class MainActivity extends Activity implements Bridge.Host {
     private static final String START = Site.ORIGIN + "remote.html?app=1#remote";
     private static final int PERMISSIONS = 1;
     static final int FILE = 2;
+    private static final int MICROPHONE = 3;
+    private GeckoSession.PermissionDelegate.Callback microphone;   // Gecko waits for Android's answer
 
     private static GeckoRuntime runtime;   // one per process
 
@@ -156,6 +158,29 @@ public class MainActivity extends Activity implements Bridge.Host {
                 boolean sound = ask.permission == PERMISSION_AUTOPLAY_AUDIBLE || ask.permission == PERMISSION_AUTOPLAY_INAUDIBLE;
                 return GeckoResult.fromValue(sound ? ContentPermission.VALUE_ALLOW : ContentPermission.VALUE_PROMPT);
             }
+
+            // An app's page may ask for the microphone. The site asks the person first, then Android does.
+            @Override public void onAndroidPermissionsRequest(GeckoSession s, String[] permissions, Callback callback) {
+                if (permissions == null || permissions.length == 0) {
+                    callback.grant();
+                    return;
+                }
+                for (String p : permissions)
+                    if (!Manifest.permission.RECORD_AUDIO.equals(p)) {
+                        callback.reject();
+                        return;
+                    }
+                if (microphone != null) microphone.reject();
+                microphone = callback;
+                requestPermissions(permissions, MICROPHONE);
+            }
+
+            @Override public void onMediaPermissionRequest(GeckoSession s, String uri, MediaSource[] video,
+                    MediaSource[] audio, MediaCallback callback) {
+                if (video == null && audio != null && audio.length > 0 && uri != null && Site.ORIGIN.startsWith(uri.replaceAll("/?$", "/")))
+                    callback.grant((MediaSource) null, audio[0]);
+                else callback.reject();
+            }
         });
         session.setContentDelegate(new GeckoSession.ContentDelegate() {
             @Override public void onExternalResponse(GeckoSession s, WebResponse response) {
@@ -264,6 +289,10 @@ public class MainActivity extends Activity implements Bridge.Host {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code == MICROPHONE && microphone != null) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) microphone.grant(); else microphone.reject();
+            microphone = null;
+        }
         if (code != PERMISSIONS) return;
         boolean ok = allowed();
         List<Runnable[]> run = new ArrayList<>(waiting);

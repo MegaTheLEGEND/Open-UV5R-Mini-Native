@@ -11,6 +11,7 @@
 	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSBluetoothAlwaysUsageDescription</key><string>Connects to your UV-5R Mini over Bluetooth.</string>
+	<key>NSMicrophoneUsageDescription</key><string>An app's page can send what you say through your radio.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<key>UIBackgroundModes</key>

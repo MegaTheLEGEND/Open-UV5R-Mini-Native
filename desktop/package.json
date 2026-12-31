@@ -70,7 +70,8 @@
       "category": "public.app-category.utilities",
       "extendInfo": {
         "NSBluetoothAlwaysUsageDescription": "To talk to your radio over Bluetooth.",
-        "NSBluetoothPeripheralUsageDescription": "To talk to your radio over Bluetooth."
+        "NSBluetoothPeripheralUsageDescription": "To talk to your radio over Bluetooth.",
+        "NSMicrophoneUsageDescription": "An app's page can send what you say through your radio."
       }
     },
     "linux": {
