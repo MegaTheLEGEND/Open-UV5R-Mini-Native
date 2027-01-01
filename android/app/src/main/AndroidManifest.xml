@@ -21,6 +21,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Links to the radio page (an app's link, "add this repository"). Only that page: the wiki, the flasher and
+                 everything else stay in the browser. autoVerify needs /.well-known/assetlinks.json on the host. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="megathelegend.github.io"
+                    android:path="/Open-UV5R-Mini/remote.html" />
+            </intent-filter>
         </activity>
         <receiver android:name=".Updater" android:exported="false" />
         <service android:name=".LinkService" android:exported="false" android:foregroundServiceType="connectedDevice" />
