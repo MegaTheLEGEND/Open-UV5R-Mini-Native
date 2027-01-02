@@ -24,6 +24,7 @@ import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.GeckoRuntimeSettings;
 import android.util.Log;
 import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.StorageController;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
 import org.mozilla.geckoview.WebResponse;
@@ -90,7 +91,11 @@ public class MainActivity extends Activity implements Bridge.Host {
         setContentView(root);
         colorEdges();
 
-        if (runtime == null) runtime = createRuntime();
+        if (runtime == null) {
+            runtime = createRuntime();
+            // the engine's caches only: the page's own settings and saved channels stay
+            runtime.getStorageController().clearData(StorageController.ClearFlags.ALL_CACHES);
+        }
         bridge = new Bridge(this);
         prompts = new Prompts(this);
         LinkService.onQuit = this::finishAndRemoveTask;

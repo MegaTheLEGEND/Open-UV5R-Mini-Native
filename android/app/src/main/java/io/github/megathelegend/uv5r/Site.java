@@ -63,6 +63,12 @@ final class Site {
         data = new File(context.getFilesDir(), "web");
         data.mkdirs();
         folder = newest();
+        // copies of the site that are not the one being served: older ones, and downloads that broke off. Each is as big
+        // as the site. After an app update the one inside the app is the newest, and every download goes.
+        File[] all = data.listFiles();
+        if (all != null)
+            for (File old : all)
+                if (old.getName().startsWith("site-") && !old.equals(folder)) delete(old);
     }
 
     private File newest() {
