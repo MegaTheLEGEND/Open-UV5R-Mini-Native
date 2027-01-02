@@ -59,6 +59,7 @@ public final class Updater extends BroadcastReceiver {
         looked = true;
         Context app = activity.getApplicationContext();
         new Thread(() -> {
+            tidy(app);   // first, so that it does not wait for a network
             try {
                 URLConnection c = new URL(LATEST).openConnection();
                 c.setRequestProperty("Accept", "application/vnd.github+json");
@@ -113,6 +114,24 @@ public final class Updater extends BroadcastReceiver {
         if (all != null)
             for (File f : all)
                 if (f.getName().startsWith("update-") && !f.equals(keep)) f.delete();
+    }
+
+    // What an earlier run left: a download of this version or an older one (it is installed, or past), and installs that
+    // were begun and never finished, each of which holds its own copy of the APK.
+    private static synchronized void tidy(Context context) {
+        File[] all = context.getCacheDir().listFiles();
+        if (all != null)
+            for (File f : all) {
+                String n = f.getName();
+                if (n.startsWith("update-") && n.endsWith(".apk")
+                        && !newer(n.substring(7, n.length() - 4), BuildConfig.VERSION_NAME))
+                    f.delete();
+            }
+        PackageInstaller installer = context.getPackageManager().getPackageInstaller();
+        for (PackageInstaller.SessionInfo old : installer.getMySessions()) {
+            if (old.getSessionId() == session) continue;
+            try { installer.abandonSession(old.getSessionId()); } catch (SecurityException ignored) { }
+        }
     }
 
     private static void offer(Activity activity, String found, String link, long bytes) {
