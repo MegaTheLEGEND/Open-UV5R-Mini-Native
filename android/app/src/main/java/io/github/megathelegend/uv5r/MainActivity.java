@@ -41,6 +41,8 @@ import java.util.regex.Pattern;
 /** The web page, drawn by Gecko, full screen. Nothing here is a second front end. */
 public class MainActivity extends Activity implements Bridge.Host {
     private static final String START = Site.ORIGIN + "remote.html?app=1#remote";
+    private String wanted = START;                                 // the page to show once the engine is ready
+    private boolean loaded;
     private static final int PERMISSIONS = 1;
     static final int FILE = 2;
     private static final int MICROPHONE = 3;
@@ -103,8 +105,29 @@ public class MainActivity extends Activity implements Bridge.Host {
         if (Build.VERSION.SDK_INT >= 33)
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+        wanted = target(getIntent());
         open();
         Updater.check(this);
+    }
+
+    // A link tapped elsewhere, as the app's own copy of that page. Only what the page reads from an address is passed on:
+    // the tab after "#" and "?add=" (it asks before it adds anything).
+    private static String target(Intent intent) {
+        Uri link = intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) ? null : intent.getData();
+        if (link == null || !"megathelegend.github.io".equals(link.getHost())
+                || !"/Open-UV5R-Mini/remote.html".equals(link.getPath())) return START;
+        String add = link.getQueryParameter("add");
+        String tab = link.getEncodedFragment();
+        return Site.ORIGIN + "remote.html?app=1" + (add == null ? "" : "&add=" + Uri.encode(add))
+                + "#" + (tab == null || tab.isEmpty() ? "remote" : tab);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String link = target(intent);
+        if (link.equals(START)) return;          // the launcher: leave the page where it is
+        wanted = link;
+        if (loaded) session.loadUri(link);
     }
 
     // the strips around the page (status and navigation bar) follow light and dark, as the page itself does
@@ -136,6 +159,7 @@ public class MainActivity extends Activity implements Bridge.Host {
     }
 
     private void open() {
+        loaded = false;
         session = new GeckoSession();
         session.setPromptDelegate(prompts);
         session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
@@ -207,7 +231,8 @@ public class MainActivity extends Activity implements Bridge.Host {
                 .ensureBuiltIn("resource://android/assets/ble/", "uv5r-ble@megathelegend.github.io")
                 .accept(extension -> {
                     opened.getWebExtensionController().setMessageDelegate(extension, bridge, "uv5r");
-                    opened.loadUri(START);
+                    opened.loadUri(wanted);
+                    loaded = true;
                 }, error -> Toast.makeText(this, Lang.t("Bluetooth bridge failed: {0}", error), Toast.LENGTH_LONG).show());
     }
 
